@@ -56,11 +56,17 @@ const kept: Grammar[] = LEGACY.filter(
 /** Loyiha bilan birga keladigan grammatikalar. */
 export const GRAMMAR_BASE: Grammar[] = [...fresh, ...kept];
 
+/** Berilgan ro'yxatga foydalanuvchi grammatikalarini qo'shadi. */
+export function withCustom(
+  base: Grammar[],
+  custom: CustomGrammar[] = [],
+): Grammar[] {
+  return custom.length ? [...base, ...custom.map(adapt)] : base;
+}
+
 /** Loyiha + foydalanuvchi qo'shgan grammatikalar. */
 export function allGrammar(custom: CustomGrammar[] = []): Grammar[] {
-  return custom.length
-    ? [...GRAMMAR_BASE, ...custom.map(adapt)]
-    : GRAMMAR_BASE;
+  return withCustom(GRAMMAR_BASE, custom);
 }
 
 /** Bitta grammatikani `id` bo'yicha topadi. */

@@ -112,15 +112,26 @@ brauzerning `localStorage` ida, avvalgi ilova bilan bir xil kalit ostida
 
 ## Admin paneli (Supabase)
 
-Sayt ikki manbadan material oladi:
+**Asosiy manba — Supabase.** Lug'at ham, grammatika ham o'sha yerda turadi
+va `/admin` orqali tahrirlanadi; o'zgarish saytda darhol ko'rinadi, qayta
+joylashtirish shart emas.
 
-1. **Loyiha ichidagi material** — `src/data/` dagi fayllar. Bu hamisha bor,
-   internetsiz ham ishlaydi.
-2. **Supabase'dagi material** — `/admin` orqali qo'shiladi va saytda darhol
-   paydo bo'ladi, qayta joylashtirish shart emas.
+`src/data/` dagi fayllar **zaxira** sifatida qoladi: Supabase ulanmagan yoki
+javob bermagan bo'lsa sayt o'shalar bilan to'liq ishlayveradi. Ikkisi bir
+vaqtda qo'shilmaydi — Supabase'da material bo'lsa faqat o'sha ko'rsatiladi,
+aks holda har bir so'z ikki marta chiqib ketardi.
 
-Supabase ulanmagan bo'lsa sayt 1-manba bilan to'liq ishlaydi, `/admin` esa
-sozlash ko'rsatmasini chiqaradi.
+### `slug` — nega muhim
+
+Fayllardan ko'chirilgan yozuvlar asl id'sini `slug` ustunida saqlaydi
+(`b0`, `n12`, `g3`). Sabab ikkita:
+
+- Foydalanuvchilarning yodlagan so'zlari brauzerda **shu id bo'yicha**
+  saqlanadi — id o'zgarsa hamma natija yo'qoladi.
+- `/grammar/n0` kabi havolalar Google'da indekslangan.
+
+Shuning uchun `slug` ni **hech qachon o'zgartirmang**. Admin panelida yangi
+qo'shilgan yozuvlarda u bo'sh bo'ladi va id sifatida `uuid` ishlatiladi.
 
 ### Bir martalik sozlash
 
@@ -134,6 +145,16 @@ region — Frankfurt. Bazaning parolini saqlab qo'ying.
 Supabase'da **SQL Editor → New query** → `supabase/schema.sql` faylini
 to'liq nusxalab qo'ying → **Run**. Bu jadvallar, indekslar va huquq
 siyosatlarini (RLS) yaratadi.
+
+**2b. Mavjud materialni ko'chirish**
+
+Loyiha bilan kelgan 146 ta so'z va 95 ta grammatika mavzusini bazaga
+ko'chirish uchun SQL Editor'da `supabase/seed.sql` ni ishga tushiring.
+Shundan keyin ular admin panelida ko'rinadi va tahrirlanadi.
+
+Fayl `src/data/` dan avtomatik yasalgan. Qayta ishga tushirish xavfsiz:
+mavjud `slug` ga tegilmaydi, ya'ni admin panelidagi tahrirlaringiz
+saqlanib qoladi.
 
 **3. Kalitlar**
 
@@ -168,7 +189,7 @@ on conflict (user_id) do nothing;
 Tayyor — `/admin/login` dan kiring.
 
 > Hisobni Dashboard orqali yaratish qulayroq. Agar SQL bilan yaratsangiz,
-> `schema.sql` ning 11-bo'limidagi blokni ham ishga tushirish kerak —
+> `schema.sql` ning 12-bo'limidagi blokni ham ishga tushirish kerak —
 > aks holda kirishda `Database error querying schema` chiqadi.
 
 **Yana admin qo'shish**

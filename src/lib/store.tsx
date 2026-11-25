@@ -22,7 +22,8 @@ import type {
   GrammarNote,
   VocabWord,
 } from "@/data/types";
-import { allGrammar } from "./grammar";
+import { GRAMMAR_BASE, withCustom } from "./grammar";
+import { writableTotal } from "./progress";
 import { warmUpVoices } from "./speech";
 import { supabaseBrowser } from "./supabase/browser";
 import {
@@ -109,6 +110,8 @@ type Store = {
   /** Foydalanuvchi + Supabase test savollari */
   quizExtra: CustomQuiz[];
   grammarCount: number;
+  /** Yozuv mashqidagi jami belgilar soni (joriy lug'at bo'yicha) */
+  writableCount: number;
   level: string;
   note: (id: string) => GrammarNote;
   /** Supabase materiallari yuklab bo'lindimi */
@@ -320,10 +323,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setState({ ...DEFAULT_STATE, v3: 1 });
   }, []);
 
+  // Loyiha materiali Supabase'ga ko'chirilgan, shuning uchun ikkisini
+  // qo'shib bo'lmaydi — har bir so'z ikki marta chiqib ketardi.
+  // Supabase asosiy manba, `src/data/` esa zaxira: ulanish bo'lmasa yoki
+  // baza bo'sh bo'lsa sayt baribir to'liq ishlaydi.
   const vocab = useMemo(
     () => [
-      ...VOCAB,
-      ...remote.vocab,
+      ...(remote.vocab.length ? remote.vocab : VOCAB),
       // Foydalanuvchi qo'shgan so'zlarga guruhi bo'yicha rasm beriladi.
       ...state.cVocab.map((v) => ({ ...v, im: wordEmoji(v.kr, v.g) })),
     ],
@@ -331,7 +337,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   );
 
   const grammar = useMemo(
-    () => [...allGrammar(state.cGrammar), ...remote.grammar],
+    () =>
+      withCustom(
+        remote.grammar.length ? remote.grammar : GRAMMAR_BASE,
+        state.cGrammar,
+      ),
     [state.cGrammar, remote.grammar],
   );
 
@@ -341,6 +351,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   );
 
   const grammarCount = grammar.length;
+
+  const writableCount = useMemo(() => writableTotal(vocab), [vocab]);
 
   const note = useCallback(
     (id: string): GrammarNote => state.gnotes[id] || { exc: [], ex: [] },
@@ -377,6 +389,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     grammar,
     quizExtra,
     grammarCount,
+    writableCount,
     level: state.xp >= 1000 ? "A2" : "A1",
     note,
     remoteLoaded,

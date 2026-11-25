@@ -32,10 +32,11 @@ import { useStore } from "@/lib/store";
 import { cn, pct } from "@/lib/utils";
 
 export default function ProgressPage() {
-  const { state, ready, vocab, grammarCount, reset } = useStore();
+  const { state, ready, vocab, grammarCount, writableCount, reset } =
+    useStore();
   const [confirming, setConfirming] = useState(false);
 
-  const p = progressVals(state, vocab.length, grammarCount);
+  const p = progressVals(state, vocab.length, grammarCount, writableCount);
 
   const stats = [
     {

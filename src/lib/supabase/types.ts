@@ -10,8 +10,16 @@ export type BaseRow = {
   updated_at: string;
 };
 
+/** Loyiha fayllaridan ko'chirilgan yozuvlarda bo'ladigan maydonlar. */
+export type SeededRow = {
+  /** Asl id ("n0", "b12"); admin panelida qo'shilganda `null` */
+  slug: string | null;
+  /** Ro'yxatdagi tartib */
+  sort_order: number;
+};
+
 /** `public.grammar` */
-export type GrammarRow = BaseRow & {
+export type GrammarRow = BaseRow & SeededRow & {
   /** A1 | A2 | B1 | B2 */
   level: string;
   /** Turkum kodi, masalan `조사` */
@@ -35,7 +43,7 @@ export type GrammarRow = BaseRow & {
 };
 
 /** `public.vocabulary` */
-export type VocabRow = BaseRow & {
+export type VocabRow = BaseRow & SeededRow & {
   kr: string;
   uz: string;
   /** Talaffuz (lotin) */

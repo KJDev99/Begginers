@@ -76,6 +76,12 @@ export type ResourceConfig = {
   /** Ro'yxat tartibi */
   orderBy: string;
   orderAsc?: boolean;
+  /**
+   * Tartib raqami saqlanadigan ustun. Ko'rsatilsa, yangi yozuv eng
+   * oxirgi raqamdan keyin qo'yiladi — shunda admin ro'yxati saytdagi
+   * tartib bilan bir xil bo'ladi.
+   */
+  sortField?: string;
   /** Daraja bo'yicha filtr ustuni (bo'lsa) */
   levelField?: string;
   /** Ko'p materialni bir vaqtda kiritish */

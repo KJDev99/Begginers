@@ -30,13 +30,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/quiz`, changeFrequency: "monthly", priority: 0.7 },
   ];
 
-  // Admin panelida qo'shilgan mavzular ham xaritaga tushadi.
+  // Loyiha materiali Supabase'ga ko'chirilgan — ikkalasini qo'shsak
+  // har bir mavzu ikki marta tushardi. Supabase'da material bo'lsa
+  // o'shani olamiz (yashirilganlari tushmaydi), bo'lmasa fayllardagini.
   const remote = await fetchRemoteContent(supabasePublic()).catch(() => null);
 
-  const ids = [
-    ...GRAMMAR_BASE.map((g) => g.id),
-    ...(remote?.grammar ?? []).map((g) => g.id),
-  ];
+  const ids = remote?.grammar.length
+    ? remote.grammar.map((g) => g.id)
+    : GRAMMAR_BASE.map((g) => g.id);
 
   // Har bir grammatika mavzusi — alohida sahifa
   const grammar: MetadataRoute.Sitemap = ids.map((id) => ({

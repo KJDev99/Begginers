@@ -24,7 +24,9 @@ const arr = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
 
 export function toGrammar(r: GrammarRow): Grammar {
   return {
-    id: r.id,
+    // Loyiha fayllaridan ko'chirilgan mavzular asl id'sini saqlaydi —
+    // /grammar/n0 kabi havolalar va o'qilgan belgilari buzilmasligi uchun.
+    id: r.slug || r.id,
     l: r.level || "A1",
     c: r.category || "",
     f: r.form,
@@ -41,7 +43,8 @@ export function toGrammar(r: GrammarRow): Grammar {
 export function toVocab(r: VocabRow): VocabWord {
   const group = r.group_name || "Boshqa";
   return {
-    id: r.id,
+    // Asl id saqlanadi — foydalanuvchining yodlagan so'zlari shunga bog'liq.
+    id: r.slug || r.id,
     kr: r.kr,
     uz: r.uz,
     pr: r.pr || "",
@@ -63,13 +66,24 @@ export async function fetchRemoteContent(
 ): Promise<RemoteContent> {
   if (!sb) return EMPTY_CONTENT;
 
-  const pub = (table: string, order: string) =>
-    sb.from(table).select("*").eq("published", true).order(order);
+  // Avval `sort_order`, keyin qo'shilgan vaqti — loyiha materiali asl
+  // tartibida, admin qo'shganlari esa oxirida chiqadi.
+  const seeded = (table: string) =>
+    sb
+      .from(table)
+      .select("*")
+      .eq("published", true)
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true });
 
   const [g, v, q] = await Promise.all([
-    pub("grammar", "form"),
-    pub("vocabulary", "created_at"),
-    pub("quiz_questions", "created_at"),
+    seeded("grammar"),
+    seeded("vocabulary"),
+    sb
+      .from("quiz_questions")
+      .select("*")
+      .eq("published", true)
+      .order("created_at"),
   ]);
 
   return {
@@ -88,12 +102,19 @@ export async function fetchRemoteGrammar(
   sb: SupabaseClient | null,
   id: string,
 ): Promise<Grammar | null> {
-  if (!sb || !isRemoteId(id)) return null;
+  if (!sb) return null;
+
+  // `id` yo uuid (admin qo'shgan), yo slug ("n0" — fayldan ko'chirilgan).
+  // uuid ustunini slug bilan solishtirish xatoga olib keladi, shuning
+  // uchun qaysi ustun bo'yicha qidirishni oldindan tanlaymiz.
+  const column = isRemoteId(id) ? "id" : "slug";
+
   const { data } = await sb
     .from("grammar")
     .select("*")
-    .eq("id", id)
+    .eq(column, id)
     .eq("published", true)
     .maybeSingle();
+
   return data ? toGrammar(data as GrammarRow) : null;
 }

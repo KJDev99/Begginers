@@ -26,9 +26,24 @@ export const SITE_URL = (
   process.env.NEXT_PUBLIC_SITE_URL || PRODUCTION_URL
 ).replace(/\/$/, "");
 
-export const SITE_NAME = "HANGUK";
+/**
+ * Brend nomi — Google natijasida havola tepasidagi kichik kulrang qator
+ * va ichki sahifalar sarlavhasining oxiri ("Alifbo | Hangugo.uz").
+ */
+export const SITE_NAME = "Hangugo.uz";
 
-export const SITE_TITLE = "HANGUK — Korean Learning World";
+/** Eski/qo'shimcha nom — structured data uchun. */
+export const SITE_ALT_NAME = "HANGUK";
+
+/**
+ * Bosh sahifa sarlavhasi — Google natijasidagi katta ko'k qator.
+ *
+ * Google sarlavhani taxminan 60–70 belgidan keyin kesadi, shuning uchun
+ * eng muhim so'zlar boshida turishi kerak.
+ */
+export const SITE_TITLE =
+  "“Hangugo.uz” — koreys tilini bosqichma-bosqich o‘rgatuvchi " +
+  "interaktiv ta’lim platformasi";
 
 export const SITE_DESCRIPTION =
   "Koreys tilini noldan o‘rganing: hangul alifbosi, 0 dan tushuntirilgan grammatika, " +
@@ -210,7 +225,10 @@ export function siteJsonLd() {
         "@type": "WebSite",
         "@id": `${SITE_URL}/#website`,
         url: SITE_URL,
-        name: SITE_TITLE,
+        // Google natijasida havola tepasida shu nom chiqadi —
+        // u to'liq sarlavha emas, qisqa brend bo'lishi kerak.
+        name: SITE_NAME,
+        alternateName: SITE_ALT_NAME,
         description: SITE_DESCRIPTION,
         inLanguage: "uz",
         publisher: { "@id": `${SITE_URL}/#organization` },
@@ -219,6 +237,7 @@ export function siteJsonLd() {
         "@type": "EducationalOrganization",
         "@id": `${SITE_URL}/#organization`,
         name: SITE_NAME,
+        alternateName: SITE_ALT_NAME,
         url: SITE_URL,
         description: SITE_DESCRIPTION,
         logo: `${SITE_URL}/og.png`,

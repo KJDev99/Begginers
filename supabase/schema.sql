@@ -15,6 +15,12 @@ create table if not exists public.admins (
 -- ---------- 2. Grammatika ----------
 create table if not exists public.grammar (
   id         uuid primary key default gen_random_uuid(),
+  -- Loyiha fayllaridan ko'chirilgan yozuvlarning asl id'si ("n0", "g1").
+  -- Havolalar (/grammar/n0) va SEO shu tufayli o'zgarmaydi.
+  -- Admin panelida yangi qo'shilganda bo'sh qoladi.
+  slug       text,
+  -- Ro'yxatdagi tartib — kichikroq raqam oldinroq turadi.
+  sort_order integer     not null default 0,
   level      text        not null default 'A1',   -- A1 | A2 | B1 | B2
   category   text        not null default '',     -- 조사, 연결어미, ...
   form       text        not null,                -- 이/가
@@ -33,6 +39,10 @@ create table if not exists public.grammar (
 -- ---------- 3. Lug'at ----------
 create table if not exists public.vocabulary (
   id         uuid primary key default gen_random_uuid(),
+  -- Asl id ("b0", "b1"). Foydalanuvchining yodlagan so'zlari shu
+  -- id bo'yicha saqlanadi — o'zgartirilsa natijalar yo'qoladi.
+  slug       text,
+  sort_order integer     not null default 0,
   kr         text        not null,
   uz         text        not null,
   pr         text        not null default '',     -- talaffuz (lotin)
@@ -56,14 +66,28 @@ create table if not exists public.quiz_questions (
   updated_at timestamptz not null default now()
 );
 
--- ---------- 5. Indekslar ----------
+-- ---------- 5. Avvalroq yaratilgan bazalar uchun ----------
+-- `create table if not exists` mavjud jadvalga ustun qo'shmaydi,
+-- shuning uchun yangi ustunlarni alohida qo'shamiz.
+alter table public.grammar    add column if not exists slug text;
+alter table public.vocabulary add column if not exists slug text;
+alter table public.grammar
+  add column if not exists sort_order integer not null default 0;
+alter table public.vocabulary
+  add column if not exists sort_order integer not null default 0;
+
+-- ---------- 6. Indekslar ----------
 create index if not exists grammar_published_idx    on public.grammar (published);
 create index if not exists grammar_level_idx        on public.grammar (level);
 create index if not exists vocabulary_published_idx on public.vocabulary (published);
 create index if not exists vocabulary_group_idx     on public.vocabulary (group_name);
 create index if not exists quiz_published_idx       on public.quiz_questions (published);
 
--- ---------- 6. `updated_at` ni avtomatik yangilash ----------
+-- `slug` takrorlanmasligi kerak (bo'sh qiymatlar cheklanmaydi).
+create unique index if not exists grammar_slug_key    on public.grammar (slug);
+create unique index if not exists vocabulary_slug_key on public.vocabulary (slug);
+
+-- ---------- 7. `updated_at` ni avtomatik yangilash ----------
 create or replace function public.touch_updated_at()
 returns trigger
 language plpgsql
@@ -85,7 +109,7 @@ create trigger vocabulary_touch before update on public.vocabulary
 create trigger quiz_touch       before update on public.quiz_questions
   for each row execute function public.touch_updated_at();
 
--- ---------- 7. "Men adminmanmi?" ----------
+-- ---------- 8. "Men adminmanmi?" ----------
 -- `security definer` — funksiya `admins` ni RLS'ni chetlab o'tib o'qiydi,
 -- shuning uchun siyosatlar o'z-o'ziga tsikl yasamaydi.
 create or replace function public.is_admin()
@@ -102,7 +126,7 @@ $$;
 
 grant execute on function public.is_admin() to anon, authenticated;
 
--- ---------- 8. Jadvallarga kirish huquqi (GRANT) ----------
+-- ---------- 9. Jadvallarga kirish huquqi (GRANT) ----------
 -- GRANT jadvalga umuman tegish huquqini beradi, RLS esa qaysi qatorlarni
 -- ko'rish/o'zgartirishni hal qiladi. Ikkisi birga ishlaydi: GRANT bo'lmasa
 -- RLS siyosatlari ham yordam bermaydi ("permission denied" chiqadi).
@@ -119,19 +143,19 @@ grant insert, update, delete
 
 grant select on public.admins to authenticated;
 
--- ---------- 9. RLS (qatorlar darajasidagi himoya) ----------
+-- ---------- 10. RLS (qatorlar darajasidagi himoya) ----------
 alter table public.admins         enable row level security;
 alter table public.grammar        enable row level security;
 alter table public.vocabulary     enable row level security;
 alter table public.quiz_questions enable row level security;
 
--- 9a. Adminlar ro'yxatini faqat admin ko'radi (o'zgartirish — SQL Editor'dan).
+-- 10a. Adminlar ro'yxatini faqat admin ko'radi (o'zgartirish — SQL Editor'dan).
 drop policy if exists admins_select on public.admins;
 create policy admins_select on public.admins
   for select to authenticated
   using (user_id = auth.uid() or public.is_admin());
 
--- 9b. Har bir material jadvali uchun: hamma `published` ni o'qiydi,
+-- 10b. Har bir material jadvali uchun: hamma `published` ni o'qiydi,
 --     admin hammasini o'qiydi va yozadi.
 do $$
 declare t text;
@@ -166,7 +190,7 @@ begin
 end $$;
 
 -- ============================================================
---  10. O'ZINGIZNI ADMIN QILISH
+--  11. O'ZINGIZNI ADMIN QILISH
 --
 --  Avval: Supabase -> Authentication -> Users -> "Add user"
 --         (Email + Password, "Auto Confirm User" yoniq bo'lsin)
@@ -178,7 +202,7 @@ end $$;
 -- on conflict (user_id) do nothing;
 
 -- ============================================================
---  11. FOYDALANUVCHI SQL BILAN YARATILGAN BO'LSA
+--  12. FOYDALANUVCHI SQL BILAN YARATILGAN BO'LSA
 --
 --  Agar hisob Dashboard orqali emas, to'g'ridan-to'g'ri
 --  `insert into auth.users` bilan yaratilgan bo'lsa, Supabase Auth

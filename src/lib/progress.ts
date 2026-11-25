@@ -15,13 +15,22 @@ export const memorizedWords = (s: AppState): number =>
 export const writtenChars = (s: AppState): number =>
   Object.keys(s.wrote || {}).length;
 
-/** Yozib mashq qilish mumkin bo'lgan barcha belgilar (harflar + lug'at bo'g'inlari). */
-export const ALL_WRITABLE: number = (() => {
+/**
+ * Yozib mashq qilish mumkin bo'lgan belgilar soni:
+ * alifbo harflari + berilgan lug'atdagi bo'g'inlar.
+ *
+ * Lug'at Supabase'dan kelishi mumkin, shuning uchun bu son o'zgaruvchan —
+ * aks holda admin yangi so'z qo'shganda natijalar 100% dan oshib ketardi.
+ */
+export function writableTotal(vocab: readonly { kr: string }[]): number {
   const set = new Set<string>();
   for (const l of ALL_LETTERS) set.add(l.ch);
-  for (const v of VOCAB) for (const c of writableChars(v.kr)) set.add(c);
+  for (const v of vocab) for (const c of writableChars(v.kr)) set.add(c);
   return set.size;
-})();
+}
+
+/** Loyiha lug'ati bo'yicha zaxira qiymat. */
+export const ALL_WRITABLE: number = writableTotal(VOCAB);
 
 /** XP ga qarab daraja. */
 export const levelOf = (s: AppState): string => (s.xp >= 1000 ? "A2" : "A1");
@@ -44,11 +53,12 @@ export function progressVals(
   s: AppState,
   vocabCount: number,
   grammarCount: number,
+  writableCount: number = ALL_WRITABLE,
 ): ProgressVals {
   const safe = (n: number, d: number) => (d > 0 ? n / d : 0);
   const a = safe(learnedLetters(s), ALL_LETTERS.length);
   const v = safe(memorizedWords(s), vocabCount);
   const g = safe(Object.keys(s.gread).length, grammarCount);
-  const w = safe(writtenChars(s), ALL_WRITABLE);
+  const w = safe(writtenChars(s), writableCount);
   return { a, v, g, w, t: (a + v + g + w) / 4 };
 }

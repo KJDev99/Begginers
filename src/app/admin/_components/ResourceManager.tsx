@@ -92,7 +92,9 @@ export function ResourceManager({ config }: { config: ResourceConfig }) {
     const { data, error: err } = await sb
       .from(config.table)
       .select("*")
-      .order(config.orderBy, { ascending: config.orderAsc ?? false });
+      .order(config.orderBy, { ascending: config.orderAsc ?? false })
+      // Bir xil tartib raqamli yozuvlar o'rin almashib qolmasligi uchun.
+      .order("created_at", { ascending: true });
 
     if (err) setError(err.message);
     else {
@@ -101,6 +103,22 @@ export function ResourceManager({ config }: { config: ResourceConfig }) {
     }
     setLoading(false);
   }, [sb, config.table, config.orderBy, config.orderAsc]);
+
+  /** Yangi yozuv ro'yxat oxiriga tushishi uchun keyingi tartib raqami. */
+  const nextSortOrder = useCallback(async (): Promise<number | null> => {
+    if (!sb || !config.sortField) return null;
+    const { data } = await sb
+      .from(config.table)
+      .select(config.sortField)
+      .order(config.sortField, { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    // Ustun nomi ish paytida aniqlangani uchun turini o'zimiz beramiz.
+    const row = data as unknown as Record<string, unknown> | null;
+    const last = row ? Number(row[config.sortField]) : 0;
+    return Number.isFinite(last) ? last + 1 : 0;
+  }, [sb, config.table, config.sortField]);
 
   useEffect(() => {
     void load();
@@ -161,10 +179,17 @@ export function ResourceManager({ config }: { config: ResourceConfig }) {
     setSaving(true);
     const payload = valuesToRow(config.fields, values);
 
-    const { error: err } =
-      editing === "new"
-        ? await sb.from(config.table).insert(payload)
-        : await sb.from(config.table).update(payload).eq("id", editing);
+    let err;
+    if (editing === "new") {
+      const order = await nextSortOrder();
+      if (order !== null && config.sortField) payload[config.sortField] = order;
+      ({ error: err } = await sb.from(config.table).insert(payload));
+    } else {
+      ({ error: err } = await sb
+        .from(config.table)
+        .update(payload)
+        .eq("id", editing));
+    }
 
     setSaving(false);
 
@@ -224,6 +249,14 @@ export function ResourceManager({ config }: { config: ResourceConfig }) {
     if (!parsed.length) {
       toast.error("Hech bir qator to‘g‘ri yozilmagan");
       return;
+    }
+
+    // Qo'shilganlar ro'yxat oxirida, kiritilgan tartibda tursin.
+    const start = await nextSortOrder();
+    if (start !== null && config.sortField) {
+      parsed.forEach((row, i) => {
+        row[config.sortField!] = start + i;
+      });
     }
 
     setSaving(true);

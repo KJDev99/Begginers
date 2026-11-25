@@ -34,12 +34,18 @@ export function generateStaticParams() {
   return GRAMMAR_BASE.map((g) => ({ id: g.id }));
 }
 
-/** Mavzuni loyiha ro'yxatidan, bo'lmasa Supabase'dan topadi. */
+/**
+ * Mavzuni avval Supabase'dan, bo'lmasa loyiha ro'yxatidan topadi.
+ *
+ * Tartib shunday: admin panelida tahrirlangan matn sahifa sarlavhasi va
+ * tavsifida ham darhol ko'rinishi kerak. Supabase javob bermasa
+ * `src/data/` dagi asl nusxa ishlatiladi.
+ */
 async function getGrammar(id: string) {
-  return (
-    GRAMMAR_BASE.find((x) => x.id === id) ??
-    (await fetchRemoteGrammar(supabasePublic(), id))
+  const remote = await fetchRemoteGrammar(supabasePublic(), id).catch(
+    () => null,
   );
+  return remote ?? GRAMMAR_BASE.find((x) => x.id === id);
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

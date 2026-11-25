@@ -31,7 +31,9 @@ const grammar: ResourceConfig = {
     "Mavzu nomi, ma’nosi va misollarini kiriting — sayt darhol ko‘rsatadi.",
   icon: BookOpen,
   accent: "var(--color-purple)",
-  orderBy: "created_at",
+  orderBy: "sort_order",
+  orderAsc: true,
+  sortField: "sort_order",
   levelField: "level",
   searchFields: ["form", "variants", "meaning", "uz", "category"],
   fields: [
@@ -144,7 +146,9 @@ const vocabulary: ResourceConfig = {
   subtitle: "So‘z, tarjimasi va guruhini kiriting. Rasm — emoji bilan.",
   icon: Library,
   accent: "var(--color-pink)",
-  orderBy: "created_at",
+  orderBy: "sort_order",
+  orderAsc: true,
+  sortField: "sort_order",
   levelField: "level",
   searchFields: ["kr", "uz", "pr", "group_name"],
   fields: [
