@@ -18,11 +18,18 @@ import type {
   CustomVocab,
   CustomGrammar,
   Example,
+  Grammar,
   GrammarNote,
   VocabWord,
 } from "@/data/types";
 import { allGrammar } from "./grammar";
 import { warmUpVoices } from "./speech";
+import { supabaseBrowser } from "./supabase/browser";
+import {
+  EMPTY_CONTENT,
+  fetchRemoteContent,
+  type RemoteContent,
+} from "./supabase/content";
 import { today, yesterday } from "./utils";
 
 const KEY = "hanguk_v2";
@@ -95,10 +102,17 @@ type Store = {
   reset: () => void;
 
   /* ---- hosilalar ---- */
+  /** Loyiha + Supabase + foydalanuvchi so'zlari */
   vocab: VocabWord[];
+  /** Loyiha + Supabase + foydalanuvchi grammatikalari */
+  grammar: Grammar[];
+  /** Foydalanuvchi + Supabase test savollari */
+  quizExtra: CustomQuiz[];
   grammarCount: number;
   level: string;
   note: (id: string) => GrammarNote;
+  /** Supabase materiallari yuklab bo'lindimi */
+  remoteLoaded: boolean;
 };
 
 const StoreContext = createContext<Store | null>(null);
@@ -106,12 +120,34 @@ const StoreContext = createContext<Store | null>(null);
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AppState>(DEFAULT_STATE);
   const [ready, setReady] = useState(false);
+  const [remote, setRemote] = useState<RemoteContent>(EMPTY_CONTENT);
+  const [remoteLoaded, setRemoteLoaded] = useState(false);
 
   // Birinchi renderdan keyin localStorage dan o'qiymiz (SSR bilan mos bo'lishi uchun).
   useEffect(() => {
     setState(loadState());
     setReady(true);
     warmUpVoices();
+  }, []);
+
+  // Admin panelida qo'shilgan materiallarni Supabase'dan olamiz.
+  // Supabase ulanmagan bo'lsa — hech narsa o'zgarmaydi, sayt o'z materiali
+  // bilan ishlaydi.
+  useEffect(() => {
+    let alive = true;
+    fetchRemoteContent(supabaseBrowser())
+      .then((c) => {
+        if (alive) setRemote(c);
+      })
+      .catch(() => {
+        /* tarmoq xatosi — loyiha materiali yetarli */
+      })
+      .finally(() => {
+        if (alive) setRemoteLoaded(true);
+      });
+    return () => {
+      alive = false;
+    };
   }, []);
 
   // Mavzuni <html> ga qo'llaymiz.
@@ -287,16 +323,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const vocab = useMemo(
     () => [
       ...VOCAB,
+      ...remote.vocab,
       // Foydalanuvchi qo'shgan so'zlarga guruhi bo'yicha rasm beriladi.
       ...state.cVocab.map((v) => ({ ...v, im: wordEmoji(v.kr, v.g) })),
     ],
-    [state.cVocab],
+    [state.cVocab, remote.vocab],
   );
 
-  const grammarCount = useMemo(
-    () => allGrammar(state.cGrammar).length,
-    [state.cGrammar],
+  const grammar = useMemo(
+    () => [...allGrammar(state.cGrammar), ...remote.grammar],
+    [state.cGrammar, remote.grammar],
   );
+
+  const quizExtra = useMemo(
+    () => [...state.cQuiz, ...remote.quiz],
+    [state.cQuiz, remote.quiz],
+  );
+
+  const grammarCount = grammar.length;
 
   const note = useCallback(
     (id: string): GrammarNote => state.gnotes[id] || { exc: [], ex: [] },
@@ -330,9 +374,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     toggleTheme,
     reset,
     vocab,
+    grammar,
+    quizExtra,
     grammarCount,
     level: state.xp >= 1000 ? "A2" : "A1",
     note,
+    remoteLoaded,
   };
 
   return (

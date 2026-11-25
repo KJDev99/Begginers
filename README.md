@@ -109,3 +109,117 @@ Namuna `.env.example` faylida.
 Rivojlanish, qo‘shilgan so‘z/grammatika/savollar va tanlangan mavzu
 brauzerning `localStorage` ida, avvalgi ilova bilan bir xil kalit ostida
 (`hanguk_v2`) saqlanadi — ya’ni eski natijalar yo‘qolmaydi.
+
+## Admin paneli (Supabase)
+
+Sayt ikki manbadan material oladi:
+
+1. **Loyiha ichidagi material** — `src/data/` dagi fayllar. Bu hamisha bor,
+   internetsiz ham ishlaydi.
+2. **Supabase'dagi material** — `/admin` orqali qo'shiladi va saytda darhol
+   paydo bo'ladi, qayta joylashtirish shart emas.
+
+Supabase ulanmagan bo'lsa sayt 1-manba bilan to'liq ishlaydi, `/admin` esa
+sozlash ko'rsatmasini chiqaradi.
+
+### Bir martalik sozlash
+
+**1. Supabase loyihasi**
+
+[supabase.com](https://supabase.com) → **New project**. Nomi `hanguk`,
+region — Frankfurt. Bazaning parolini saqlab qo'ying.
+
+**2. Jadvallar**
+
+Supabase'da **SQL Editor → New query** → `supabase/schema.sql` faylini
+to'liq nusxalab qo'ying → **Run**. Bu jadvallar, indekslar va huquq
+siyosatlarini (RLS) yaratadi.
+
+**3. Kalitlar**
+
+**Settings → API Keys** bo'limidan oling va `.env.local` ga yozing:
+
+```bash
+NEXT_PUBLIC_SUPABASE_URL=https://xxxxxxxx.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_xxxxxxxxxxxx
+```
+
+Yangi loyihalarda kalit **Publishable key** (`sb_publishable_…`), eskilarida
+**anon public** (`eyJhbGciOi…`) deb nomlanadi — ikkisi ham ishlaydi.
+Bu kalit ommaviy: brauzerga tushadi va yashirin emas. Hech qachon
+**secret** / **service_role** kalitini bu yerga yozmaslik kerak.
+
+So'ng serverni qayta ishga tushiring (`npm run dev`).
+
+> Vercelda ham shu ikki o'zgaruvchini **Settings → Environment Variables**
+> ga qo'shish kerak.
+
+**4. O'zingizni admin qiling**
+
+**Authentication → Users → Add user**: email va parol kiriting,
+*Auto Confirm User* yoniq bo'lsin. So'ng SQL Editor'da:
+
+```sql
+insert into public.admins (user_id, email)
+select id, email from auth.users where email = 'siz@example.com'
+on conflict (user_id) do nothing;
+```
+
+Tayyor — `/admin/login` dan kiring.
+
+> Hisobni Dashboard orqali yaratish qulayroq. Agar SQL bilan yaratsangiz,
+> `schema.sql` ning 11-bo'limidagi blokni ham ishga tushirish kerak —
+> aks holda kirishda `Database error querying schema` chiqadi.
+
+**Yana admin qo'shish**
+
+Yangi odamni **Authentication → Users → Add user** bilan yaratib, so'ng:
+
+```sql
+insert into public.admins (user_id, email)
+select id, email from auth.users where email = 'yangi@example.com'
+on conflict (user_id) do nothing;
+```
+
+Huquqni olib tashlash — shunchaki `admins` dan o'chirish:
+
+```sql
+delete from public.admins where email = 'yangi@example.com';
+```
+
+### Admin nimalar qila oladi
+
+| Bo'lim | Manzil | Saytda qayerda ko'rinadi |
+| --- | --- | --- |
+| Grammatika | `/admin/grammar` | `/grammar` va mavzu sahifalari |
+| Lug'at | `/admin/vocabulary` | `/vocabulary`, flashcard, testlar |
+| Testlar | `/admin/quiz` | `/quiz` |
+
+Har bir bo'limda: qo'shish, tahrirlash, o'chirish, qidirish, daraja bo'yicha
+filtrlash va **saytdan yashirish** (qoralama). Lug'at va testlarda yana
+**ko'p qo'shish** — bir textarea'ga o'nlab qatorni tashlab, hammasini
+birdan kiritish mumkin.
+
+### Yangi bo'lim qo'shish
+
+Admin paneli bitta umumiy komponent ustida qurilgan. Yangi tur material
+qo'shish uchun:
+
+1. `supabase/schema.sql` ga jadval qo'shib, uni 8b bo'limidagi
+   massivga (`array['grammar', 'vocabulary', 'quiz_questions']`) kiritasiz —
+   huquq siyosatlari o'zi yasaladi.
+2. `src/app/admin/_lib/resources.ts` ga bitta `ResourceConfig` yozasiz
+   (maydonlar, ustunlar, qidiruv).
+3. `src/app/admin/<kalit>/page.tsx` — uch qatorlik fayl.
+
+Forma, ro'yxat, tahrirlash, o'chirish va yon menyu o'zi ishlab ketadi.
+
+### Himoya
+
+- `/admin` ni `src/middleware.ts` qo'riqlaydi — kirmagan odam `login` ga
+  yuboriladi.
+- Haqiqiy himoya ma'lumotlar bazasida: RLS siyosatlari bo'yicha **yozish
+  faqat `admins` jadvalidagi foydalanuvchiga** ruxsat etilgan. Hamma esa
+  faqat `published = true` qatorlarni o'qiydi.
+- Shuning uchun `anon` kaliti ochiq bo'lsa ham xavfsiz.
+

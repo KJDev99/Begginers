@@ -9,8 +9,8 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        // Shaxsiy sahifalar indekslanmasin
-        disallow: ["/add-content", "/progress"],
+        // Shaxsiy va boshqaruv sahifalari indekslanmasin
+        disallow: ["/add-content", "/progress", "/admin"],
       },
     ],
     sitemap: `${SITE_URL}/sitemap.xml`,

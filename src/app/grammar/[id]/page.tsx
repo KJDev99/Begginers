@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import { JsonLd } from "@/components/JsonLd";
 import { GRAMMAR_BASE } from "@/lib/grammar";
 import { CAT } from "@/lib/korean";
+import { fetchRemoteGrammar } from "@/lib/supabase/content";
+import { supabasePublic } from "@/lib/supabase/server";
 import {
   PAGE_KEYWORDS,
   SITE_URL,
@@ -13,6 +15,9 @@ import { GrammarDetail } from "./GrammarDetail";
 
 type Props = { params: Promise<{ id: string }> };
 
+/** Admin panelidagi o'zgarishlar sahifa tavsifiga ham yetib borsin. */
+export const revalidate = 3600;
+
 /** HTML teglarini olib tashlab, toza tavsif matnini qaytaradi. */
 const plainText = (s: string) =>
   s
@@ -21,14 +26,25 @@ const plainText = (s: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
-/** Barcha grammatika sahifalarini oldindan tayyorlaymiz (statik HTML). */
+/**
+ * Loyiha bilan kelgan mavzularni oldindan tayyorlaymiz (statik HTML).
+ * Admin panelida qo'shilganlari esa so'rov kelganda chiziladi.
+ */
 export function generateStaticParams() {
   return GRAMMAR_BASE.map((g) => ({ id: g.id }));
 }
 
+/** Mavzuni loyiha ro'yxatidan, bo'lmasa Supabase'dan topadi. */
+async function getGrammar(id: string) {
+  return (
+    GRAMMAR_BASE.find((x) => x.id === id) ??
+    (await fetchRemoteGrammar(supabasePublic(), id))
+  );
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
-  const g = GRAMMAR_BASE.find((x) => x.id === decodeURIComponent(id));
+  const g = await getGrammar(decodeURIComponent(id));
 
   if (!g) {
     return buildMetadata({
@@ -62,7 +78,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function GrammarDetailPage({ params }: Props) {
   const { id: rawId } = await params;
   const id = decodeURIComponent(rawId);
-  const g = GRAMMAR_BASE.find((x) => x.id === id);
+  const g = await getGrammar(id);
 
   return (
     <>

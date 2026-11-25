@@ -19,7 +19,6 @@ import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Reveal } from "@/components/ui/Reveal";
 import type { Example } from "@/data/types";
-import { allGrammar } from "@/lib/grammar";
 import { CAT, rich, richEscaped } from "@/lib/korean";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -80,16 +79,15 @@ export function GrammarDetail({ id }: { id: string }) {
   const {
     state,
     ready,
+    grammar,
+    remoteLoaded,
     markGrammarRead,
     addGrammarExample,
     addGrammarException,
     note,
   } = useStore();
 
-  const g = useMemo(
-    () => allGrammar(state.cGrammar).find((x) => x.id === id),
-    [state.cGrammar, id],
-  );
+  const g = useMemo(() => grammar.find((x) => x.id === id), [grammar, id]);
 
   const [exDraft, setExDraft] = useState("");
   const [excDraft, setExcDraft] = useState("");
@@ -102,7 +100,9 @@ export function GrammarDetail({ id }: { id: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, g?.id]);
 
-  if (!ready) {
+  // Mavzu Supabase'dan kelishi mumkin — yuklab bo'lmaguncha "topilmadi"
+  // demaymiz.
+  if (!ready || (!g && !remoteLoaded)) {
     return (
       <div className="space-y-4">
         <div className="skeleton h-9 w-28 rounded-xl" />

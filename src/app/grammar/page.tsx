@@ -11,18 +11,15 @@ import { Reveal } from "@/components/ui/Reveal";
 import { SectionHead } from "@/components/ui/SectionHead";
 import { CardGridSkeleton, ChipsSkeleton, Skeleton } from "@/components/ui/Skeleton";
 import { CONS, LEVELS, initialConsonant } from "@/lib/korean";
-import { allGrammar } from "@/lib/grammar";
 import { useStore } from "@/lib/store";
 import { useSessionState } from "@/lib/useSessionState";
 import { cn } from "@/lib/utils";
 
 export default function GrammarPage() {
-  const { state, ready } = useStore();
+  const { state, ready, grammar: all } = useStore();
   const [level, setLevel] = useSessionState("g.level", "Hammasi");
   const [cons, setCons] = useSessionState("g.cons", "ㄱ");
   const [query, setQuery] = useState("");
-
-  const all = useMemo(() => allGrammar(state.cGrammar), [state.cGrammar]);
 
   const inLevel = useMemo(
     () => all.filter((g) => level === "Hammasi" || g.l === level),

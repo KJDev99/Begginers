@@ -2,12 +2,18 @@ import type { MetadataRoute } from "next";
 
 import { GRAMMAR_BASE } from "@/lib/grammar";
 import { SITE_URL } from "@/lib/seo";
+import { fetchRemoteContent } from "@/lib/supabase/content";
+import { supabasePublic } from "@/lib/supabase/server";
+
+/** Admin panelida qo'shilgan mavzular xaritaga tushishi uchun — soatda bir. */
+export const revalidate = 3600;
 
 /**
  * Sayt xaritasi: /sitemap.xml
- * Shaxsiy sahifalar (/add-content, /progress) ataylab kiritilmagan.
+ * Shaxsiy va boshqaruv sahifalari (/add-content, /progress, /admin)
+ * ataylab kiritilmagan.
  */
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
 
   const pages: MetadataRoute.Sitemap = [
@@ -24,9 +30,17 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${SITE_URL}/quiz`, changeFrequency: "monthly", priority: 0.7 },
   ];
 
+  // Admin panelida qo'shilgan mavzular ham xaritaga tushadi.
+  const remote = await fetchRemoteContent(supabasePublic()).catch(() => null);
+
+  const ids = [
+    ...GRAMMAR_BASE.map((g) => g.id),
+    ...(remote?.grammar ?? []).map((g) => g.id),
+  ];
+
   // Har bir grammatika mavzusi — alohida sahifa
-  const grammar: MetadataRoute.Sitemap = GRAMMAR_BASE.map((g) => ({
-    url: `${SITE_URL}/grammar/${encodeURIComponent(g.id)}`,
+  const grammar: MetadataRoute.Sitemap = ids.map((id) => ({
+    url: `${SITE_URL}/grammar/${encodeURIComponent(id)}`,
     changeFrequency: "monthly" as const,
     priority: 0.8,
   }));

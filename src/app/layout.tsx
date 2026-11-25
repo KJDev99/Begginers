@@ -120,7 +120,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="uz" className={`${inter.variable} ${notoKR.variable}`}>
+    // `themeInit` skripti React hydrate bo'lishidan oldin <html> ga `light`
+    // klassi va `color-scheme` ni qo'yadi — shuning uchun bu elementda
+    // serverdagi va brauzerdagi atributlar farqi kutilgan holat.
+    <html
+      lang="uz"
+      className={`${inter.variable} ${notoKR.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInit }} />
         <JsonLd data={siteJsonLd()} />

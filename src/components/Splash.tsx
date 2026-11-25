@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 const SESSION_KEY = "hanguk_splash_shown";
@@ -11,8 +12,13 @@ const SESSION_KEY = "hanguk_splash_shown";
  */
 export function Splash() {
   const [visible, setVisible] = useState(false);
+  const pathname = usePathname();
+  const isAdmin = pathname.startsWith("/admin");
 
   useEffect(() => {
+    // Admin panelida kirish ekrani ko'rsatilmaydi.
+    if (isAdmin) return;
+
     let seen = true;
     try {
       seen = window.sessionStorage.getItem(SESSION_KEY) === "1";
@@ -30,7 +36,7 @@ export function Splash() {
     setVisible(true);
     const t = window.setTimeout(() => setVisible(false), 2200);
     return () => window.clearTimeout(t);
-  }, []);
+  }, [isAdmin]);
 
   const parts = ["ㅎ", "ㅏ", "ㄴ"];
 

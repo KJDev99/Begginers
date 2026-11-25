@@ -34,7 +34,7 @@ const COUNTS = [
 type Phase = "play" | "retry" | "done";
 
 export default function QuizPage() {
-  const { state, ready, vocab, update } = useStore();
+  const { state, ready, vocab, quizExtra, update } = useStore();
 
   const [count, setCount] = useSessionState("q.count", "15");
   const [level, setLevel] = useSessionState("q.level", "Hammasi");
@@ -59,7 +59,7 @@ export default function QuizPage() {
     setQuestions(
       buildQuiz({
         vocab,
-        customQuiz: state.cQuiz,
+        customQuiz: quizExtra,
         wrong: state.wrong,
         level,
         count: count === "all" ? "all" : Number(count),

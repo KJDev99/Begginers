@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -9,6 +10,7 @@ import { Topbar } from "./Topbar";
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const pathname = usePathname();
+  const isAdmin = pathname.startsWith("/admin");
 
   // Sahifa o'zgarsa — menyu yopiladi, tepaga qaytamiz.
   useEffect(() => {
@@ -34,6 +36,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [menuOpen]);
 
+  // Admin bo'limining o'z menyusi va sarlavhasi bor.
+  if (isAdmin) return <>{children}</>;
+
   return (
     <div className="grid min-h-screen lg:grid-cols-[256px_minmax(0,1fr)]">
       <Sidebar open={menuOpen} onClose={() => setMenuOpen(false)} />
@@ -45,6 +50,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </main>
         <footer className="border-t border-line px-4 py-6 text-center text-xs text-muted sm:px-7">
           HANGUK · KOREAN LEARNING WORLD
+          <Link
+            href="/admin"
+            className="ml-2 opacity-60 transition-opacity hover:opacity-100"
+          >
+            · Admin
+          </Link>
         </footer>
       </div>
     </div>
